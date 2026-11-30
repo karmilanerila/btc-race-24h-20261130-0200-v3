@@ -76,13 +76,12 @@ await runBars({
     if (t < 0n) t = 0n;
     if (t > 60n) t = 60n;
     const targetVal = (equity * t) / 60n;
-    // Failsafe: from bar 1300, guarantee 10 trades. Alternate by position: sell
-    // the whole holding when it is small (no dust left behind), else buy $100.
+    // Failsafe: from bar 1300, guarantee 10 trades. Oscillate $100 around the
+    // ladder target instead of draining the position: sell when above target,
+    // buy when at or below it, so the position ends near the target and the
+    // ladder does not have to rebuild it afterwards.
     if (state.seq >= FAILSAFE_BAR && trades < FAILSAFE_TRADES) {
-      if (qty > 0n) {
-        if (posVal < STEP_MIN) {
-          return [{ side: 'sell', symbol: SYM, qty, max_slippage_bps: 10000 }];
-        }
+      if (posVal > targetVal) {
         let q = (STEP_MIN * 10000000n) / close;
         if (q > qty) q = qty;
         if (q <= 0n) return [];
